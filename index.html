@@ -1,0 +1,2190 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Kindy Klub | Kereta Api Hijaiyah</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Google Fonts: Quicksand for whole UI & Noto Naskh Arabic/Amiri for Arabic letters -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Noto+Naskh+Arabic:wght@700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Canvas Confetti for Celebration -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            quicksand: ['Quicksand', 'sans-serif'],
+            arabic: ['"Noto Naskh Arabic"', 'Amiri', 'serif'],
+          },
+          colors: {
+            kindy: {
+              yellow: '#FFDE59',
+              orange: '#FF914D',
+              blue: '#48CAE4',
+              deepblue: '#023E8A',
+              green: '#52B788',
+              red: '#FF6B6B',
+              purple: '#B5179E',
+              pastelYellow: '#FEF9E7',
+              crayonBorder: '#3E3835'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      font-family: 'Quicksand', sans-serif;
+    }
+    
+    body {
+      touch-action: manipulation;
+    }
+
+    .arabic-font {
+      font-family: 'Noto Naskh Arabic', 'Amiri', serif !important;
+    }
+
+    /* Hand-drawn crayon feel borders */
+    .crayon-box {
+      border: 3.5px solid #3E3835;
+      box-shadow: 4px 4px 0px #3E3835;
+      border-radius: 24px;
+    }
+
+    .crayon-btn {
+      border: 3px solid #3E3835;
+      box-shadow: 0px 5px 0px #3E3835;
+      border-radius: 18px;
+      transition: all 0.12s ease-in-out;
+    }
+    .crayon-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0px 2px 0px #3E3835;
+    }
+
+    /* Railway sleepers texture */
+    .railway-sleepers {
+      background: repeating-linear-gradient(
+        90deg,
+        #5C3D2E,
+        #5C3D2E 14px,
+        transparent 14px,
+        transparent 34px
+      );
+    }
+
+    /* Wheel spinning animation (counter-clockwise for moving LEFT) */
+    @keyframes spinWheelLeft {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(-360deg); }
+    }
+    .wheel-spinning {
+      animation: spinWheelLeft 0.35s linear infinite;
+    }
+
+    /* Piston rod pump animation when train moves */
+    @keyframes pumpPiston {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(8px); }
+    }
+    .piston-pumping {
+      animation: pumpPiston 0.35s ease-in-out infinite;
+    }
+
+    /* Train departure drive-off animation across the screen to the LEFT */
+    @keyframes trainDepartLeft {
+      0% {
+        transform: translateX(0);
+      }
+      15% {
+        transform: translateX(18px); /* Recoil before charging forward */
+      }
+      100% {
+        transform: translateX(-145vw);
+      }
+    }
+
+    .train-departing {
+      animation: trainDepartLeft 3.5s cubic-bezier(0.35, 0, 0.22, 1) forwards !important;
+    }
+
+    /* Train enter animation from the RIGHT towards the left */
+    @keyframes trainEnterRight {
+      0% {
+        transform: translateX(130vw);
+      }
+      100% {
+        transform: translateX(0);
+      }
+    }
+
+    .train-entering {
+      animation: trainEnterRight 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Continuous animated billowing steam smoke puffs from chimney */
+    .smoke-puff {
+      position: absolute;
+      bottom: 6px;
+      left: 10px;
+      width: 16px;
+      height: 16px;
+      background: radial-gradient(circle, rgba(255,255,255,0.98) 35%, rgba(226,232,240,0.85) 75%, rgba(203,213,225,0) 100%);
+      border-radius: 50%;
+      border: 1.5px solid rgba(62, 56, 53, 0.4);
+      opacity: 0;
+      transform-origin: center bottom;
+      pointer-events: none;
+    }
+
+    @keyframes billowSmokeDrift {
+      0% {
+        opacity: 0;
+        transform: translate(0, 0) scale(0.4);
+      }
+      20% {
+        opacity: 0.9;
+        transform: translate(6px, -14px) scale(0.9);
+      }
+      65% {
+        opacity: 0.65;
+        transform: translate(24px, -32px) scale(1.6);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(44px, -52px) scale(2.4);
+      }
+    }
+
+    .smoke-puff-1 { animation: billowSmokeDrift 2.2s infinite ease-out; animation-delay: 0s; }
+    .smoke-puff-2 { animation: billowSmokeDrift 2.2s infinite ease-out; animation-delay: 0.55s; }
+    .smoke-puff-3 { animation: billowSmokeDrift 2.2s infinite ease-out; animation-delay: 1.1s; }
+    .smoke-puff-4 { animation: billowSmokeDrift 2.2s infinite ease-out; animation-delay: 1.65s; }
+
+    /* Faster puffing when train departs */
+    .train-departing .smoke-puff-1 { animation-duration: 0.9s; }
+    .train-departing .smoke-puff-2 { animation-duration: 0.9s; }
+    .train-departing .smoke-puff-3 { animation-duration: 0.9s; }
+    .train-departing .smoke-puff-4 { animation-duration: 0.9s; }
+
+    /* Crayon cloud floating */
+    @keyframes floatCloudSlow {
+      0% { transform: translateX(0); }
+      50% { transform: translateX(35px); }
+      100% { transform: translateX(0); }
+    }
+    .floating-cloud-1 {
+      animation: floatCloudSlow 14s ease-in-out infinite;
+    }
+    .floating-cloud-2 {
+      animation: floatCloudSlow 18s ease-in-out infinite reverse;
+    }
+
+    /* Gentle sun wobble */
+    @keyframes sunWobble {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(10deg) scale(1.05); }
+    }
+    .sun-glow {
+      animation: sunWobble 6s ease-in-out infinite;
+    }
+
+    /* Mobile drag floating ghost */
+    #touchDragGhost {
+      position: fixed;
+      pointer-events: none !important;
+      touch-action: none !important;
+      z-index: 99999;
+      transform: translate(-50%, -50%) scale(1.1);
+      display: none;
+      filter: drop-shadow(0 14px 20px rgba(0,0,0,0.35));
+    }
+
+    /* Prevent mobile browser scroll stealing during touch drag */
+    .letter-tile-item {
+      touch-action: none !important;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* Active dropzone pulse */
+    .slot-drag-hover {
+      background-color: rgba(254, 240, 138, 0.95) !important;
+      border-color: #D97706 !important;
+      transform: scale(1.08);
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-b from-sky-300 via-sky-100 to-amber-100 min-h-screen flex flex-col justify-between overflow-x-hidden text-slate-800 font-quicksand">
+
+  <!-- FLOATING DRAG GHOST FOR MOBILE TOUCH GESTURES -->
+  <div id="touchDragGhost" class="w-16 h-20 rounded-2xl flex flex-col items-center justify-center p-2 text-white border-4 border-slate-800 shadow-2xl">
+    <span id="ghostChar" class="arabic-font text-3xl font-bold leading-none">ا</span>
+    <span id="ghostName" class="text-xs font-bold mt-1">Alif</span>
+  </div>
+
+  <!-- TOP HEADER / NAV -->
+  <header class="w-full bg-white/90 backdrop-blur-md border-b-4 border-[#3E3835] py-2 px-3 sm:px-6 sticky top-0 z-40 flex items-center justify-between shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <!-- Crayon Train Icon -->
+      <div class="w-11 h-11 rounded-2xl bg-amber-400 border-3 border-[#3E3835] flex items-center justify-center shadow-[2px_2px_0px_#3E3835]">
+        <svg class="w-7 h-7" viewBox="0 0 40 40" fill="none" stroke="#3E3835" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <!-- Crayon Train Cab -->
+          <rect x="6" y="14" width="28" height="15" rx="3" fill="#FF6B6B" />
+          <rect x="22" y="8" width="12" height="18" rx="2" fill="#48CAE4" />
+          <rect x="25" y="11" width="6" height="6" rx="1" fill="#FEF9E7" />
+          <path d="M11 14V9H15V14" fill="#FFD166" />
+          <!-- Wheels -->
+          <circle cx="13" cy="30" r="4.5" fill="#3E3835" />
+          <circle cx="13" cy="30" r="1.5" fill="#FEF9E7" />
+          <circle cx="27" cy="30" r="4.5" fill="#3E3835" />
+          <circle cx="27" cy="30" r="1.5" fill="#FEF9E7" />
+          <!-- Chimney puff -->
+          <circle cx="12" cy="5" r="2" fill="#E2E8F0" stroke="#3E3835" stroke-width="1.8" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-lg sm:text-2xl font-black tracking-tight flex items-center gap-1.5 leading-none">
+          <span class="text-rose-500 font-extrabold">Kindy</span><span class="text-amber-500 font-extrabold">Klub</span>
+          <span class="text-[10px] sm:text-xs bg-amber-200 text-amber-950 px-2 py-0.5 rounded-full border border-[#3E3835] font-bold ml-1">Hijaiyah</span>
+        </h1>
+        <p class="text-[11px] sm:text-xs text-slate-600 font-bold mt-0.5" id="headerSubtitle">Uji & Susun Huruf Hijaiyah Secara Rawak!</p>
+      </div>
+    </div>
+
+    <!-- Controls: Language Toggle & Sound Toggle -->
+    <div class="flex items-center gap-2">
+      <!-- Language Toggle Button -->
+      <button id="langToggleBtn" onclick="toggleLanguage()" class="crayon-btn px-2.5 py-1.5 bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-extrabold flex items-center gap-1.5 cursor-pointer">
+        <!-- Crayon Globe SVG -->
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="#3E3835" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" fill="#48CAE4" />
+          <path d="M3.6 9h16.8M3.6 15h16.8" />
+          <path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+        </svg>
+        <span id="langLabel" class="tracking-wider">EN</span>
+      </button>
+
+      <!-- Audio Mute/Unmute Button -->
+      <button id="soundToggleBtn" onclick="toggleSound()" class="crayon-btn w-10 h-10 bg-sky-200 hover:bg-sky-300 text-slate-800 flex items-center justify-center cursor-pointer">
+        <svg id="soundSvgHigh" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#3E3835" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#FFD166" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+        <svg id="soundSvgMuted" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="#3E3835" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="#CBD5E1" />
+          <line x1="23" y1="9" x2="17" y2="15" />
+          <line x1="17" y1="9" x2="23" y2="15" />
+        </svg>
+      </button>
+
+      <!-- Home button (hidden on cover page) -->
+      <button id="navHomeBtn" onclick="goToHome()" class="crayon-btn hidden px-3 py-1.5 bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold items-center gap-1.5 cursor-pointer">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="#3E3835" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" fill="#FEF9E7" />
+        </svg>
+        <span class="hidden sm:inline font-bold" id="btnHomeText">Utama</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-grow flex flex-col justify-center items-center p-2 sm:p-4 max-w-5xl mx-auto w-full relative">
+
+    <!-- ============================================== -->
+    <!-- SCREEN 1: MUKA DEPAN (COVER / HOME SCREEN)    -->
+    <!-- ============================================== -->
+    <div id="homeScreen" class="w-full flex flex-col items-center justify-center max-w-2xl py-4 sm:py-6 px-3">
+      
+      <!-- Top Title with Crayon Header -->
+      <div class="text-center space-y-2 mb-4">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-300 text-amber-950 text-xs sm:text-sm font-black border-2 border-[#3E3835] shadow-[2px_2px_0px_#3E3835]">
+          <!-- Crayon Star SVG -->
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="#FF914D" stroke="#3E3835" stroke-width="2" stroke-linecap="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+          <span id="homeBadge">Edisi Khas Prasekolah & Tadika</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="#FF914D" stroke="#3E3835" stroke-width="2" stroke-linecap="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+        </div>
+
+        <h2 class="text-3xl sm:text-5xl font-black text-rose-600 tracking-tight drop-shadow-sm flex items-center justify-center gap-2">
+          <span id="homeMainTitle">Kereta Api Cilik Hijaiyah</span>
+        </h2>
+        
+        <p class="text-sm sm:text-base font-bold text-sky-900" id="homeSubHeader">
+          Soalan Rawak Setiap Pusingan! Uji Kefahaman Sebenar, Bukan Menghafal.
+        </p>
+      </div>
+
+      <!-- Playful Train Mascot Preview Banner -->
+      <div class="relative w-full max-w-md my-2 flex justify-center items-center">
+        <div class="bg-gradient-to-r from-amber-200 via-rose-200 to-sky-200 p-3 sm:p-4 rounded-3xl border-3 border-[#3E3835] shadow-[4px_4px_0px_#3E3835] flex items-center justify-center gap-2 overflow-hidden w-full">
+          <!-- Crayon Locomotive Mini -->
+          <div class="w-12 h-12 flex items-center justify-center shrink-0">
+            <svg class="w-10 h-10" viewBox="0 0 40 40" fill="none" stroke="#3E3835" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="6" y="14" width="28" height="15" rx="3" fill="#FF5757" />
+              <rect x="22" y="8" width="12" height="18" rx="2" fill="#5CE1E6" />
+              <rect x="25" y="11" width="6" height="6" rx="1" fill="#FFF" />
+              <circle cx="13" cy="30" r="4.5" fill="#FFDE59" />
+              <circle cx="27" cy="30" r="4.5" fill="#FFDE59" />
+              <path d="M11 14V8H15V14" fill="#FF914D" />
+            </svg>
+          </div>
+          <!-- Preview Letters -->
+          <div class="flex items-center gap-1.5">
+            <span class="w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center font-bold text-lg arabic-font border-2 border-[#3E3835] shadow-[2px_2px_0px_#3E3835]">ا</span>
+            <span class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold text-lg arabic-font border-2 border-[#3E3835] shadow-[2px_2px_0px_#3E3835]">ب</span>
+            <span class="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-bold text-lg arabic-font border-2 border-[#3E3835] shadow-[2px_2px_0px_#3E3835]">ت</span>
+            <span class="w-9 h-9 rounded-xl bg-sky-500 text-white flex items-center justify-center font-bold text-lg arabic-font border-2 border-[#3E3835] shadow-[2px_2px_0px_#3E3835]">ث</span>
+            <span class="text-sm font-black text-purple-700 px-0.5">... ➔</span>
+            <span class="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold text-lg arabic-font border-2 border-[#3E3835] shadow-[2px_2px_0px_#3E3835]">ي</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- DYNAMIC SINGLE LANGUAGE INSTRUCTION BOX -->
+      <div class="crayon-box bg-white p-5 sm:p-7 w-full mt-4 text-left">
+        <div class="flex items-center justify-between border-b-2 border-amber-200 pb-3 mb-4">
+          <div class="flex items-center gap-2">
+            <!-- Crayon Book Icon -->
+            <div class="w-8 h-8 rounded-xl bg-rose-100 border-2 border-[#3E3835] flex items-center justify-center text-rose-600 shadow-[1px_1px_0px_#3E3835]">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#3E3835" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" fill="#FFDE59" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+            </div>
+            <h3 class="font-black text-lg sm:text-xl text-slate-800" id="guideTitle">
+              Arahan & Cara Bermain
+            </h3>
+          </div>
+          <span class="text-xs bg-emerald-100 text-emerald-900 font-black px-3 py-1 rounded-full border border-emerald-300" id="letterBadgeCount">
+            28 Huruf Lengkap
+          </span>
+        </div>
+
+        <!-- Single Active Language Instructions Container -->
+        <div id="singleInstructionBox" class="bg-amber-50/80 p-4 rounded-2xl border-2 border-amber-300">
+          <!-- Filled dynamically via JS according to currentLang -->
+        </div>
+
+        <!-- LEVEL SELECTOR: MUDAH (ADA CLUE) VS PRO (TIADA CLUE) -->
+        <div class="mt-4 pt-3.5 border-t-2 border-amber-200">
+          <div class="text-xs sm:text-sm font-black text-slate-800 mb-2.5 flex items-center justify-between">
+            <span class="flex items-center gap-1.5" id="levelSelectHeading">
+              <svg class="w-4 h-4 text-amber-600" viewBox="0 0 24 24" fill="none" stroke="#3E3835" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" fill="#FFDE59" />
+                <circle cx="12" cy="12" r="6" fill="#FF914D" />
+                <circle cx="12" cy="12" r="2" fill="#3E3835" />
+              </svg>
+              <span>Pilih Tahap Permainan:</span>
+            </span>
+            <span id="activeLevelBadgeText" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-200 text-amber-900 border border-[#3E3835]">Mudah</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <!-- Mudah (Ada Clue) Card -->
+            <button type="button" id="optLevelEasy" onclick="selectDifficulty('easy')" class="crayon-btn p-2.5 sm:p-3 text-left flex flex-col justify-between cursor-pointer transition bg-amber-100 ring-3 ring-amber-500 shadow-md">
+              <div class="flex items-center justify-between w-full mb-1">
+                <div class="flex items-center gap-1.5">
+                  <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="#FFDE59" stroke="#3E3835" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                  </svg>
+                  <span class="font-black text-xs sm:text-sm text-slate-900" id="optEasyTitle">Mudah</span>
+                </div>
+                <span id="checkEasy" class="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px] font-black border border-[#3E3835]">✓</span>
+              </div>
+              <span class="text-[10px] sm:text-[11px] font-bold text-amber-900 leading-tight" id="optEasyDesc">Ada petak clue susunan Jawi</span>
+            </button>
+
+            <!-- Pro (Tiada Clue) Card -->
+            <button type="button" id="optLevelPro" onclick="selectDifficulty('pro')" class="crayon-btn p-2.5 sm:p-3 text-left flex flex-col justify-between cursor-pointer transition bg-slate-50 hover:bg-slate-100 opacity-70">
+              <div class="flex items-center justify-between w-full mb-1">
+                <div class="flex items-center gap-1.5">
+                  <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" viewBox="0 0 24 24" fill="#A855F7" stroke="#3E3835" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                  </svg>
+                  <span class="font-black text-xs sm:text-sm text-slate-900" id="optProTitle">Pro</span>
+                </div>
+                <span id="checkPro" class="w-4 h-4 rounded-full bg-purple-600 text-white flex items-center justify-center text-[10px] font-black border border-[#3E3835] hidden">✓</span>
+              </div>
+              <span class="text-[10px] sm:text-[11px] font-bold text-slate-600 leading-tight" id="optProDesc">Tiada clue, uji hafazan abjad</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button onclick="startGame(0)" class="crayon-btn w-full sm:w-auto px-8 py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white text-base sm:text-lg font-black flex items-center justify-center gap-2.5 cursor-pointer">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="#FFF" stroke="#3E3835" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="5 3 19 12 5 21 5 3" />
+            </svg>
+            <span id="startBtnText">Mula Main Sekarang!</span>
+          </button>
+          
+          <button onclick="openStationPicker()" class="crayon-btn w-full sm:w-auto px-5 py-3.5 bg-amber-100 hover:bg-amber-200 text-amber-950 text-sm sm:text-base font-bold flex items-center justify-center gap-2 cursor-pointer">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#3E3835" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" fill="#FEF9E7" />
+              <line x1="8" y1="2" x2="8" y2="18" />
+              <line x1="16" y1="6" x2="16" y2="22" />
+            </svg>
+            <span id="selectStationBtnText">Pilih Stesen</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+
+
+    <!-- ============================================== -->
+    <!-- SCREEN 2: GAMEPLAY PLAYGROUND                  -->
+    <!-- ============================================== -->
+    <div id="gameScreen" class="w-full hidden flex-col items-center">
+      
+      <!-- Top Station Info Bar -->
+      <div class="w-full flex items-center justify-between bg-white/95 rounded-2xl px-3 sm:px-4 py-2 mb-2 border-3 border-[#3E3835] shadow-[2px_2px_0px_#3E3835]">
+        <div class="flex items-center gap-2">
+          <!-- Station Crayon Flag Icon -->
+          <div class="w-8 h-8 rounded-xl bg-amber-300 border-2 border-[#3E3835] flex items-center justify-center">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#3E3835" stroke-width="2.2" stroke-linecap="round">
+              <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" fill="#FF6B6B" />
+              <line x1="4" y1="22" x2="4" y2="15" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-[10px] font-bold text-amber-700 uppercase tracking-wider" id="stesenLabel">Soalan Rawak</div>
+            <div class="text-xs sm:text-sm font-black text-slate-800" id="currentStationTitle">Soalan 1</div>
+          </div>
+        </div>
+
+        <!-- Level Progress Dots -->
+        <div class="flex items-center gap-1.5" id="stationDots">
+          <!-- dynamically rendered station numbers -->
+        </div>
+
+        <!-- Quick Level Switcher Badge in In-Game Header -->
+        <button id="inGameDifficultyBadge" onclick="toggleInGameDifficulty()" class="crayon-btn px-2 py-1 bg-amber-100 hover:bg-amber-200 text-slate-800 text-[10px] sm:text-xs font-black flex items-center gap-1 cursor-pointer">
+          <span id="inGameDiffIcon" class="flex items-center">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="#FFDE59" stroke="#3E3835" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </span>
+          <span id="inGameDiffText">Mudah</span>
+        </button>
+
+        <!-- Generate Fresh Random Question Button -->
+        <button onclick="rerollCurrentQuestion()" class="crayon-btn px-2 py-1 bg-sky-100 hover:bg-sky-200 text-sky-900 text-[10px] sm:text-xs font-black flex items-center gap-1 cursor-pointer" title="Tukar Soalan Rawak">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="#FFFFFF" stroke="#3E3835" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+            <circle cx="8.5" cy="8.5" r="1.2" fill="#3E3835" />
+            <circle cx="15.5" cy="8.5" r="1.2" fill="#3E3835" />
+            <circle cx="8.5" cy="15.5" r="1.2" fill="#3E3835" />
+            <circle cx="15.5" cy="15.5" r="1.2" fill="#3E3835" />
+            <circle cx="12" cy="12" r="1.2" fill="#3E3835" />
+          </svg>
+          <span class="hidden sm:inline" id="btnRerollText">Acak</span>
+        </button>
+
+        <!-- Action / Reset Level Button -->
+        <button onclick="resetCurrentStation()" class="crayon-btn px-2.5 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 text-xs font-bold flex items-center gap-1 cursor-pointer">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="#3E3835" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
+          </svg>
+          <span class="hidden sm:inline" id="btnResetText">Semula</span>
+        </button>
+      </div>
+
+      <!-- Hint Banner for Kids: Right-to-Left (Kanan ke Kiri ⇦) Jawi Guide -->
+      <div class="w-full bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 text-white rounded-2xl py-2 px-3 sm:px-4 mb-2.5 border-3 border-[#3E3835] shadow-[2px_2px_0px_#3E3835] flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+        <div class="flex items-center gap-2">
+          <!-- Crayon Lightbulb SVG -->
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="#FFDE59" stroke="#3E3835" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18h6M10 22h4" />
+            <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5.76.76 1.23 1.52 1.41 2.5" />
+          </svg>
+          <span id="instructionHintText" class="text-left font-black">Susunan Jawi: Mula dari KANAN ke KIRI (⇦)</span>
+        </div>
+        
+        <!-- RTL Ordered Interactive Guide Badges (Aligned from Right to Left) -->
+        <div class="flex flex-row-reverse items-center justify-center gap-1 sm:gap-1.5 bg-white/20 backdrop-blur-sm px-2.5 py-1 rounded-xl border border-white/40 shrink-0 overflow-x-auto max-w-full" id="targetOrderGuide">
+          <!-- Rendered dynamically via JS from right to left with ⇦ arrows -->
+        </div>
+      </div>
+
+      <!-- ========================================== -->
+      <!-- TRAIN SCENERY & RAILWAY CANVAS AREA        -->
+      <!-- ========================================== -->
+      <div class="w-full relative bg-gradient-to-b from-sky-200 via-sky-100 to-emerald-200 rounded-3xl border-4 border-[#3E3835] shadow-[4px_4px_0px_#3E3835] overflow-hidden py-4 min-h-[300px] sm:min-h-[330px] flex flex-col justify-end">
+        
+        <!-- Background Scenery (Crayon Sun, Clouds, Trees, Cottage) -->
+        <div class="absolute inset-0 pointer-events-none overflow-hidden">
+          
+          <!-- Crayon Smiling Sun -->
+          <div class="absolute top-2 right-4 w-12 h-12 sun-glow">
+            <svg viewBox="0 0 50 50" fill="none" stroke="#3E3835" stroke-width="2.5" stroke-linecap="round">
+              <circle cx="25" cy="25" r="14" fill="#FFDE59" />
+              <!-- Sun Rays -->
+              <line x1="25" y1="4" x2="25" y2="8" stroke="#FF914D" stroke-width="3" />
+              <line x1="25" y1="42" x2="25" y2="46" stroke="#FF914D" stroke-width="3" />
+              <line x1="4" y1="25" x2="8" y2="25" stroke="#FF914D" stroke-width="3" />
+              <line x1="42" y1="25" x2="46" y2="25" stroke="#FF914D" stroke-width="3" />
+              <line x1="10" y1="10" x2="13" y2="13" stroke="#FF914D" stroke-width="3" />
+              <line x1="37" y1="37" x2="40" y2="40" stroke="#FF914D" stroke-width="3" />
+              <line x1="10" y1="40" x2="13" y2="37" stroke="#FF914D" stroke-width="3" />
+              <line x1="37" y1="13" x2="40" y2="10" stroke="#FF914D" stroke-width="3" />
+              <!-- Smiling Face -->
+              <circle cx="20" cy="23" r="1.5" fill="#3E3835" />
+              <circle cx="30" cy="23" r="1.5" fill="#3E3835" />
+              <path d="M21 28 Q25 32 29 28" stroke="#3E3835" stroke-width="2" fill="none" />
+            </svg>
+          </div>
+
+          <!-- Crayon Clouds -->
+          <div class="absolute top-3 left-8 w-16 h-10 floating-cloud-1 opacity-90">
+            <svg viewBox="0 0 60 35" fill="#FFFFFF" stroke="#3E3835" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 28h32a10 10 0 0 0 4-19 12 12 0 0 0-22-3 8 8 0 0 0-14 8 7 7 0 0 0 0 14z" />
+            </svg>
+          </div>
+          <div class="absolute top-8 left-1/2 w-14 h-9 floating-cloud-2 opacity-80">
+            <svg viewBox="0 0 60 35" fill="#FFFFFF" stroke="#3E3835" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M15 28h32a10 10 0 0 0 4-19 12 12 0 0 0-22-3 8 8 0 0 0-14 8 7 7 0 0 0 0 14z" />
+            </svg>
+          </div>
+
+          <!-- Rolling Hills -->
+          <div class="absolute bottom-12 -left-12 w-96 h-28 bg-emerald-300/60 rounded-full"></div>
+          <div class="absolute bottom-12 right-0 w-80 h-24 bg-green-300/50 rounded-full"></div>
+
+          <!-- Crayon Trees & Cottage Along Track -->
+          <!-- Tree 1 -->
+          <div class="absolute bottom-11 left-6 w-8 h-12">
+            <svg viewBox="0 0 30 45" fill="none" stroke="#3E3835" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="12" y="28" width="6" height="14" fill="#78350F" />
+              <path d="M5 28 C3 20 8 12 15 12 C22 12 27 20 25 28 Z" fill="#52B788" />
+              <circle cx="15" cy="12" r="10" fill="#74C69D" />
+            </svg>
+          </div>
+          <!-- Little Cottage -->
+          <div class="absolute bottom-11 right-12 w-10 h-10">
+            <svg viewBox="0 0 40 40" fill="none" stroke="#3E3835" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="20 4 6 18 34 18" fill="#FF6B6B" />
+              <rect x="10" y="18" width="20" height="18" fill="#FEF9E7" />
+              <rect x="17" y="24" width="6" height="12" fill="#78350F" />
+            </svg>
+          </div>
+          <!-- Tree 2 -->
+          <div class="absolute bottom-11 right-28 w-7 h-10">
+            <svg viewBox="0 0 30 45" fill="none" stroke="#3E3835" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="12" y="28" width="6" height="14" fill="#78350F" />
+              <polygon points="15 6 4 28 26 28" fill="#40916C" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- SUCCESS OVERLAY BANNER -->
+        <div id="trainReadyBanner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-emerald-500 text-white font-black px-6 py-2 rounded-2xl border-3 border-[#3E3835] shadow-[3px_3px_0px_#3E3835] text-xs sm:text-sm animate-bounce flex items-center gap-2">
+          <!-- Crayon Party Icon -->
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="#FFDE59" stroke="#3E3835" stroke-width="2">
+            <polygon points="12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8 12 2" />
+          </svg>
+          <span id="trainReadyText">Tahniah! Susunan betul! Kereta api bergerak maju...</span>
+        </div>
+
+        <!-- ======================================== -->
+        <!-- TRAIN COMPOSITION ENTITY (ANIMATED)      -->
+        <!-- ======================================== -->
+        <div class="w-full overflow-x-auto pb-2 pt-6 px-4 flex items-end justify-center relative z-20" id="trainScrollContainer">
+          <div id="fullTrainEntity" class="inline-flex items-end gap-2 px-4 transition-all duration-300">
+            
+            <!-- REALISTIC VINTAGE STEAM LOCOMOTIVE (FACING LEFT WITH SMOKESTACK & ANIMATED STEAM) -->
+            <div id="steamLocomotiveHead" class="relative shrink-0 flex flex-col items-center">
+              
+              <!-- Billowing Steam Puffs from Chimney (Drifting backwards to the right) -->
+              <div class="absolute -top-12 left-5 pointer-events-none w-24 h-16 overflow-visible z-30">
+                <div class="smoke-puff smoke-puff-1"></div>
+                <div class="smoke-puff smoke-puff-2"></div>
+                <div class="smoke-puff smoke-puff-3"></div>
+                <div class="smoke-puff smoke-puff-4"></div>
+              </div>
+
+              <!-- Realistic Steam Engine SVG Model (Facing Left) -->
+              <div class="w-36 sm:w-44 h-26 sm:h-28 relative">
+                <svg viewBox="0 0 180 110" class="w-full h-full drop-shadow-md" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <!-- Front Cowcatcher / Obstacle Pilot (Bottom-Left) -->
+                  <polygon points="4,98 22,76 22,98" fill="#3E3835" stroke="#25211E" stroke-width="2.5" />
+                  <line x1="8" y1="96" x2="20" y2="82" stroke="#FFDE59" stroke-width="2" />
+                  <line x1="14" y1="96" x2="21" y2="88" stroke="#FFDE59" stroke-width="2" />
+
+                  <!-- Driver Cab (Right Section) -->
+                  <rect x="96" y="24" width="62" height="64" rx="4" fill="#E63946" stroke="#3E3835" stroke-width="3.5" />
+                  <!-- Cab Roof with Overhang -->
+                  <path d="M90 24 C90 20 96 17 127 17 C158 17 164 20 164 24 Z" fill="#9B2226" stroke="#3E3835" stroke-width="3" />
+                  
+                  <!-- Cab Window -->
+                  <rect x="108" y="32" width="26" height="25" rx="5" fill="#A8DADC" stroke="#3E3835" stroke-width="2.5" />
+                  <!-- Conductor Masinis waving -->
+                  <circle cx="121" cy="45" r="7" fill="#FDE2B6" />
+                  <!-- Driver Cap -->
+                  <path d="M113 41 C113 36 129 36 129 41 Z" fill="#1D3557" stroke="#3E3835" stroke-width="1.5" />
+                  <rect x="111" y="40" width="10" height="2" rx="1" fill="#FFDE59" />
+                  <!-- Eyes & Smile -->
+                  <circle cx="118" cy="44" r="1" fill="#3E3835" />
+                  <circle cx="123" cy="44" r="1" fill="#3E3835" />
+                  <path d="M118 47 Q121 49 123 47" stroke="#3E3835" stroke-width="1" fill="none" />
+
+                  <!-- Main Horizontal Cylindrical Steam Boiler (Middle to Left) -->
+                  <rect x="22" y="38" width="76" height="50" rx="3" fill="#1D3557" stroke="#3E3835" stroke-width="3.5" />
+                  <!-- Boiler Gold/Brass Straps -->
+                  <line x1="42" y1="39" x2="42" y2="87" stroke="#FFDE59" stroke-width="3" />
+                  <line x1="68" y1="39" x2="68" y2="87" stroke="#FFDE59" stroke-width="3" />
+                  <line x1="94" y1="39" x2="94" y2="87" stroke="#FFDE59" stroke-width="3" />
+
+                  <!-- Front Smokebox & Riveted Round Nose -->
+                  <path d="M22 39 C15 44 14 82 22 87 Z" fill="#111827" stroke="#3E3835" stroke-width="3" />
+                  <circle cx="18" cy="63" r="3" fill="#FFDE59" stroke="#3E3835" stroke-width="1.5" />
+
+                  <!-- Vintage Steam Smokestack / Chimney (Front Left) -->
+                  <path d="M26 38 L30 14 L42 14 L46 38 Z" fill="#111827" stroke="#3E3835" stroke-width="3" />
+                  <!-- Fluted Brass Chimney Crown -->
+                  <ellipse cx="36" cy="14" rx="9" ry="3.5" fill="#FFB703" stroke="#3E3835" stroke-width="2" />
+
+                  <!-- Steam Dome / Bell (Middle Boiler) -->
+                  <path d="M52 38 C52 27 62 27 62 38 Z" fill="#FFB703" stroke="#3E3835" stroke-width="2.5" />
+                  <path d="M76 38 C76 30 84 30 84 38 Z" fill="#FFB703" stroke="#3E3835" stroke-width="2.5" />
+
+                  <!-- Front Big Headlamp (Lantern facing Left) -->
+                  <rect x="5" y="52" width="10" height="15" rx="2" fill="#3E3835" stroke="#25211E" stroke-width="1.5" />
+                  <circle cx="5" cy="59.5" r="5" fill="#FEF08A" stroke="#EAB308" stroke-width="2" />
+                  <!-- Glowing Light Rays -->
+                  <polygon points="0,52 5,59 0,67" fill="#FDE047" opacity="0.8" />
+
+                  <!-- Locomotive Nameplate Badge -->
+                  <rect x="44" y="60" width="34" height="12" rx="3" fill="#FFDE59" stroke="#3E3835" stroke-width="2" />
+                  <text x="61" y="69" font-family="Quicksand, sans-serif" font-weight="900" font-size="8" fill="#1E293B" text-anchor="middle">KINDY</text>
+
+                  <!-- Steam Piston Cylinder Block -->
+                  <rect x="18" y="78" width="30" height="15" rx="2" fill="#374151" stroke="#3E3835" stroke-width="2" />
+
+                  <!-- Coupler Bar to Wagons on Right -->
+                  <rect x="156" y="72" width="14" height="8" rx="2" fill="#3E3835" />
+                </svg>
+              </div>
+
+              <!-- Locomotive Wheels (Spoked Drive Wheels & Front Pilot Wheel) -->
+              <div class="flex items-center justify-between w-full px-2 -mt-4 z-10 relative">
+                <!-- Small Front Wheel (Pilot) -->
+                <div class="train-wheel w-7 h-7 rounded-full bg-slate-900 border-3 border-[#3E3835] shadow flex items-center justify-center">
+                  <div class="w-2.5 h-2.5 rounded-full bg-amber-400"></div>
+                </div>
+                <!-- Large Driving Wheel 1 -->
+                <div class="train-wheel w-10 h-10 rounded-full bg-red-700 border-3 border-[#3E3835] shadow flex items-center justify-center relative">
+                  <div class="w-full h-1 bg-amber-300 absolute"></div>
+                  <div class="h-full w-1 bg-amber-300 absolute"></div>
+                  <div class="w-4 h-4 rounded-full bg-amber-400 border border-[#3E3835] z-10"></div>
+                </div>
+                <!-- Large Driving Wheel 2 -->
+                <div class="train-wheel w-10 h-10 rounded-full bg-red-700 border-3 border-[#3E3835] shadow flex items-center justify-center relative">
+                  <div class="w-full h-1 bg-amber-300 absolute"></div>
+                  <div class="h-full w-1 bg-amber-300 absolute"></div>
+                  <div class="w-4 h-4 rounded-full bg-amber-400 border border-[#3E3835] z-10"></div>
+                </div>
+                <!-- Piston Side Connecting Rod -->
+                <div class="piston-rod absolute bottom-3 left-8 right-6 h-1.5 bg-slate-300 border border-[#3E3835] rounded-full pointer-events-none"></div>
+              </div>
+
+            </div>
+
+            <!-- DYNAMIC WAGONS (TRUE JAWI ORDER: NO. 1 AT FAR RIGHT, NO. 4 AT LEFT NEXT TO ENGINE) -->
+            <div id="wagonsContainer" class="flex flex-row-reverse items-end gap-2.5">
+              <!-- Rendered via JS with flex-row-reverse: slot 0 (Wagon 1) will be at the far right! -->
+            </div>
+
+            <!-- CABOOSE / END BUFFER (AT THE FAR RIGHT) -->
+            <div class="relative shrink-0 flex flex-col items-center">
+              <div class="w-7 h-12 bg-slate-700 rounded-t-xl border-3 border-[#3E3835] flex items-center justify-center">
+                <!-- Red Flag SVG -->
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="#FF5757" stroke="#3E3835" stroke-width="2">
+                  <polygon points="4 4 18 9 4 14 4 4" />
+                </svg>
+              </div>
+              <div class="flex items-center justify-center w-full -mt-2">
+                <div class="train-wheel w-6 h-6 rounded-full bg-slate-900 border-2 border-[#3E3835]"></div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- ======================================== -->
+        <!-- RAILWAY TRACK (CRAYON STYLE TIMBERS)     -->
+        <!-- ======================================== -->
+        <div class="w-full relative z-10 px-2 mt-1">
+          <!-- Steel Rail Bar -->
+          <div class="w-full h-2 bg-slate-700 border-t-2 border-b-2 border-[#3E3835] rounded-sm"></div>
+          <!-- Wooden Sleepers Ties -->
+          <div class="w-full h-4 railway-sleepers border-l-2 border-r-2 border-[#3E3835]"></div>
+          <!-- Lower Rail Bar -->
+          <div class="w-full h-1.5 bg-slate-800 rounded-sm"></div>
+          <!-- Gravel / Ballast -->
+          <div class="w-full h-2.5 bg-stone-500 rounded-b-xl border-t border-stone-600"></div>
+        </div>
+
+      </div>
+
+      <!-- ============================================== -->
+      <!-- HURUF HIJAIYAH TILES (DRAG & TAP TRAY)         -->
+      <!-- ============================================== -->
+      <div class="crayon-box w-full bg-white p-3.5 sm:p-5 mt-3 flex flex-col items-center">
+        
+        <div class="w-full flex items-center justify-between mb-2.5 px-1">
+          <div class="flex items-center gap-1.5">
+            <!-- Crayon Hand Pointer SVG -->
+            <svg class="w-5 h-5 text-amber-500" viewBox="0 0 24 24" fill="#FFD166" stroke="#3E3835" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 11V6a2 2 0 0 0-4 0v5" />
+              <path d="M14 10V4a2 2 0 0 0-4 0v7" />
+              <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15" />
+            </svg>
+            <span class="text-xs sm:text-sm font-black text-slate-800" id="tilesSectionTitle">
+              Pilih & letakkan huruf pada gerabak:
+            </span>
+          </div>
+          <span class="text-[11px] bg-rose-100 text-rose-900 font-extrabold px-2.5 py-0.5 rounded-full border border-rose-300" id="tapHelpNotice">
+            Sentuh atau Tarik
+          </span>
+        </div>
+
+        <!-- Letter Tiles Tray with Full Mobile Touch Drag Support -->
+        <div id="letterTilesTray" class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-4 min-h-[90px] p-1.5 w-full">
+          <!-- Letter tiles injected dynamically -->
+        </div>
+
+        <!-- Manual Check / Let's Go Button -->
+        <div class="mt-3 flex items-center gap-3">
+          <button id="validateBtn" onclick="checkTrainArrangement(true)" class="crayon-btn px-6 py-2.5 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-black text-sm sm:text-base flex items-center gap-2 cursor-pointer">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="#FFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="10" rx="2" />
+              <circle cx="8" cy="18" r="2" />
+              <circle cx="16" cy="18" r="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+            </svg>
+            <span id="btnCheckTrainText">Jom Gerak!</span>
+          </button>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL: STATION PICKER                          -->
+    <!-- ============================================== -->
+    <div id="stationPickerModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3">
+      <div class="crayon-box bg-white p-5 sm:p-6 max-w-lg w-full shadow-2xl relative">
+        <button onclick="closeStationPicker()" class="crayon-btn absolute top-3 right-3 w-8 h-8 bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center justify-center font-bold cursor-pointer">
+          ✕
+        </button>
+
+        <h3 class="text-xl sm:text-2xl font-black text-rose-600 mb-1 flex items-center gap-2">
+          <!-- Crayon Map SVG -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="#3E3835" stroke-width="2.5" stroke-linecap="round">
+            <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" fill="#FFDE59" />
+          </svg>
+          <span id="modalStationTitle">Pilih Stesen Kereta Api</span>
+        </h3>
+        <p class="text-xs sm:text-sm font-bold text-slate-500 mb-3" id="modalStationDesc">
+          Pilih stesen huruf hijaiyah yang ingin dimainkan (Alif hingga Ya):
+        </p>
+
+        <!-- Stations Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[58vh] overflow-y-auto p-1" id="stationsListGrid">
+          <!-- Injected dynamically -->
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================== -->
+    <!-- MODAL: FINAL VICTORY MODAL                     -->
+    <!-- ============================================== -->
+    <div id="victoryModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+      <div class="crayon-box bg-gradient-to-b from-amber-50 to-white p-6 sm:p-8 max-w-md w-full shadow-2xl text-center relative">
+        
+        <!-- Crayon Big Trophy SVG -->
+        <div class="w-20 h-20 mx-auto mb-2">
+          <svg viewBox="0 0 64 64" fill="none" stroke="#3E3835" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 12h28v16a14 14 0 0 1-28 0V12z" fill="#FFDE59" />
+            <path d="M18 16H8a6 6 0 0 0 6 6h4" />
+            <path d="M46 16h10a6 6 0 0 1-6 6h-4" />
+            <path d="M32 42v10" />
+            <rect x="20" y="52" width="24" height="6" rx="2" fill="#FF914D" />
+            <!-- Star inside trophy -->
+            <polygon points="32 18 34 23 39 23 35 26 37 31 32 28 27 31 29 26 25 23 30 23 32 18" fill="#FFF" />
+          </svg>
+        </div>
+        
+        <h3 class="text-2xl sm:text-3xl font-black text-emerald-600 mb-1" id="victoryModalTitle">
+          Tahniah Cilik Pintar!
+        </h3>
+        
+        <p class="text-xs sm:text-sm text-slate-700 mb-4 font-bold" id="victoryModalDesc">
+          Hebat! Anda telah berjaya menyusun kesemua 28 huruf Hijaiyah dari Alif (ا) hingga Ya (ي) dengan sempurna!
+        </p>
+
+        <div class="bg-amber-100 rounded-2xl p-2.5 mb-5 border-2 border-[#3E3835] text-amber-950 text-xs font-black flex items-center justify-center gap-2">
+          <!-- Crayon Star -->
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#FFDE59" stroke="#3E3835" stroke-width="2">
+            <polygon points="12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8 12 2" />
+          </svg>
+          <span id="victoryCertText">Sijil Pemandu Kereta Api Cilik Kindy Klub!</span>
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#FFDE59" stroke="#3E3835" stroke-width="2">
+            <polygon points="12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8 12 2" />
+          </svg>
+        </div>
+
+        <div class="flex flex-col gap-2.5">
+          <button onclick="restartFullGame()" class="crayon-btn w-full py-3 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-sm sm:text-base cursor-pointer flex items-center justify-center gap-2">
+            <span id="victoryPlayAgainText">Main Pusingan Rawak Baru</span>
+            <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="#FFFFFF" stroke="#3E3835" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="4" />
+              <circle cx="8.5" cy="8.5" r="1.2" fill="#3E3835" />
+              <circle cx="15.5" cy="15.5" r="1.2" fill="#3E3835" />
+              <circle cx="12" cy="12" r="1.2" fill="#3E3835" />
+            </svg>
+          </button>
+          <button onclick="goToHome()" class="crayon-btn w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm cursor-pointer flex items-center justify-center gap-2">
+            <span id="victoryHomeBtnText">Kembali ke Muka Depan</span>
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#FFDE59" stroke="#3E3835" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ============================================== -->
+  <!-- MANDATORY FOOTER: Kinder Klub | All Rights Reserved -->
+  <!-- ============================================== -->
+  <footer class="w-full bg-white/90 backdrop-blur-md border-t-2 border-[#3E3835] py-2.5 text-center text-xs font-black text-slate-700 shadow-inner mt-3">
+    <div class="flex items-center justify-center gap-1.5">
+      <!-- Crayon Heart SVG -->
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="#FF6B6B" stroke="#3E3835" stroke-width="2" stroke-linecap="round">
+        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+      </svg>
+      <span>Kinder Klub | All Rights Reserved</span>
+    </div>
+  </footer>
+
+  <!-- ============================================== -->
+  <!-- JAVASCRIPT: LOGIC, TOUCH-DRAG, AUDIO & ENGINE  -->
+  <!-- ============================================== -->
+  <script>
+    /* ===================================================
+       1. DATA: ALL 28 HIJAIYAH LETTERS MASTER POOL
+       =================================================== */
+    const ALL_HIJAIYAH_LETTERS = [
+      { index: 0, char: "ا", nameMs: "Alif", nameEn: "Alif", color: "from-rose-400 to-rose-500", bgHex: "#FF6B6B" },
+      { index: 1, char: "ب", nameMs: "Ba", nameEn: "Ba", color: "from-amber-400 to-amber-500", bgHex: "#FFB703" },
+      { index: 2, char: "ت", nameMs: "Ta", nameEn: "Ta", color: "from-emerald-400 to-emerald-500", bgHex: "#52B788" },
+      { index: 3, char: "ث", nameMs: "Tha", nameEn: "Tha", color: "from-sky-400 to-sky-500", bgHex: "#48CAE4" },
+      { index: 4, char: "ج", nameMs: "Jim", nameEn: "Jim", color: "from-purple-400 to-purple-500", bgHex: "#9B5DE5" },
+      { index: 5, char: "ح", nameMs: "Ha", nameEn: "Ha", color: "from-pink-400 to-pink-500", bgHex: "#F15BB5" },
+      { index: 6, char: "خ", nameMs: "Kha", nameEn: "Kha", color: "from-teal-400 to-teal-500", bgHex: "#00BBF9" },
+      { index: 7, char: "د", nameMs: "Dal", nameEn: "Dal", color: "from-orange-400 to-orange-500", bgHex: "#FB8500" },
+      { index: 8, char: "ذ", nameMs: "Dhal", nameEn: "Dhal", color: "from-lime-400 to-lime-500", bgHex: "#90BE6D" },
+      { index: 9, char: "ر", nameMs: "Ra", nameEn: "Ra", color: "from-cyan-400 to-cyan-500", bgHex: "#4EA8DE" },
+      { index: 10, char: "ز", nameMs: "Zai", nameEn: "Zai", color: "from-yellow-400 to-yellow-500", bgHex: "#FFDE59" },
+      { index: 11, char: "س", nameMs: "Sin", nameEn: "Sin", color: "from-indigo-400 to-indigo-500", bgHex: "#6366F1" },
+      { index: 12, char: "ش", nameMs: "Shin", nameEn: "Shin", color: "from-fuchsia-400 to-fuchsia-500", bgHex: "#D946EF" },
+      { index: 13, char: "ص", nameMs: "Sad", nameEn: "Sad", color: "from-rose-500 to-red-500", bgHex: "#F43F5E" },
+      { index: 14, char: "ض", nameMs: "Dad", nameEn: "Dad", color: "from-emerald-500 to-teal-600", bgHex: "#10B981" },
+      { index: 15, char: "ط", nameMs: "Ta", nameEn: "Ta", color: "from-blue-400 to-blue-500", bgHex: "#3B82F6" },
+      { index: 16, char: "ظ", nameMs: "Za", nameEn: "Za", color: "from-amber-500 to-yellow-600", bgHex: "#F59E0B" },
+      { index: 17, char: "ع", nameMs: "Ain", nameEn: "Ain", color: "from-violet-400 to-violet-500", bgHex: "#8B5CF6" },
+      { index: 18, char: "غ", nameMs: "Ghain", nameEn: "Ghain", color: "from-pink-500 to-rose-600", bgHex: "#EC4899" },
+      { index: 19, char: "ف", nameMs: "Fa", nameEn: "Fa", color: "from-teal-400 to-teal-600", bgHex: "#14B8A6" },
+      { index: 20, char: "ق", nameMs: "Qaf", nameEn: "Qaf", color: "from-amber-400 to-orange-500", bgHex: "#F59E0B" },
+      { index: 21, char: "ك", nameMs: "Kaf", nameEn: "Kaf", color: "from-emerald-400 to-green-600", bgHex: "#10B981" },
+      { index: 22, char: "ل", nameMs: "Lam", nameEn: "Lam", color: "from-sky-400 to-blue-600", bgHex: "#0284C7" },
+      { index: 23, char: "م", nameMs: "Mim", nameEn: "Mim", color: "from-purple-400 to-indigo-600", bgHex: "#7C3AED" },
+      { index: 24, char: "ن", nameMs: "Nun", nameEn: "Nun", color: "from-pink-400 to-rose-500", bgHex: "#F43F5E" },
+      { index: 25, char: "و", nameMs: "Waw", nameEn: "Waw", color: "from-lime-400 to-emerald-600", bgHex: "#84CC16" },
+      { index: 26, char: "هـ", nameMs: "Ha", nameEn: "Ha", color: "from-yellow-400 to-amber-600", bgHex: "#EAB308" },
+      { index: 27, char: "ي", nameMs: "Ya", nameEn: "Ya", color: "from-cyan-400 to-sky-600", bgHex: "#06B6D4" }
+    ];
+
+    // DYNAMIC SESSION ROUNDS (Generated randomly each playthrough)
+    let STATIONS_DATA = [];
+
+    // Helper: Generate 4 STRICTLY CONSECUTIVE Hijaiyah letters from a random starting point
+    // Example: [د, ذ, ر, ز] or [س, ش, ص, ض] or [ط, ظ, ع, غ] - NEVER skips or jumps letters!
+    function generateSingleRandomChallenge(id, usedStartIndices = new Set()) {
+      const maxStart = ALL_HIJAIYAH_LETTERS.length - 4; // 28 - 4 = 24
+      
+      // Find candidate start positions not yet picked in this batch
+      const candidates = [];
+      for (let i = 0; i <= maxStart; i++) {
+        if (!usedStartIndices.has(i)) {
+          candidates.push(i);
+        }
+      }
+
+      let startIdx;
+      if (candidates.length > 0) {
+        startIdx = candidates[Math.floor(Math.random() * candidates.length)];
+      } else {
+        startIdx = Math.floor(Math.random() * (maxStart + 1));
+      }
+      usedStartIndices.add(startIdx);
+
+      // 100% STRICTLY CONSECUTIVE SLICE: [startIdx, startIdx+1, startIdx+2, startIdx+3]
+      const selectedLetters = ALL_HIJAIYAH_LETTERS.slice(startIdx, startIdx + 4);
+
+      const firstChar = selectedLetters[0].char;
+      const lastChar = selectedLetters[selectedLetters.length - 1].char;
+
+      return {
+        id: id,
+        startIdx: startIdx,
+        titleMs: `Soalan ${id + 1}: Huruf ${firstChar} hingga ${lastChar}`,
+        titleEn: `Question ${id + 1}: Letters ${firstChar} to ${lastChar}`,
+        letters: selectedLetters // Guaranteed strictly in order!
+      };
+    }
+
+    // Generate fresh randomized rounds where every question is 100% strictly consecutive
+    function generateRandomGameRounds(totalRounds = 6) {
+      const rounds = [];
+      const usedStartIndices = new Set();
+      for (let i = 0; i < totalRounds; i++) {
+        rounds.push(generateSingleRandomChallenge(i, usedStartIndices));
+      }
+      return rounds;
+    }
+
+    /* ===================================================
+       2. REALISTIC STEAM TRAIN AUDIO ENGINE (WEB AUDIO API)
+       =================================================== */
+    let audioCtx = null;
+    let isSoundOn = true;
+
+    function getAudioContext() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContext();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    // Realistic Multi-Harmonic Steam Train Whistle with Steam Hiss & Pitch Bend
+    function playAuthenticTrainWhistle() {
+      if (!isSoundOn) return;
+      try {
+        const ctx = getAudioContext();
+        const now = ctx.currentTime;
+
+        const whistleBlows = [
+          { delay: 0.0, dur: 0.38, vol: 0.22 },
+          { delay: 0.52, dur: 0.85, vol: 0.26 }
+        ];
+
+        const frequencies = [554.37, 659.25, 783.99, 880.00];
+
+        whistleBlows.forEach(blow => {
+          const start = now + blow.delay;
+          const end = start + blow.dur;
+
+          frequencies.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+
+            osc.type = 'sawtooth';
+            const detune = (idx % 2 === 0 ? 3 : -3);
+            osc.frequency.setValueAtTime(freq + detune, start);
+            
+            osc.frequency.linearRampToValueAtTime(freq * 1.015, start + 0.08);
+            osc.frequency.exponentialRampToValueAtTime(freq * 0.96, end);
+
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(blow.vol / frequencies.length, start + 0.06);
+            gain.gain.setValueAtTime(blow.vol / frequencies.length, end - 0.1);
+            gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(freq, start);
+            filter.Q.setValueAtTime(5.0, start);
+
+            osc.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+
+            osc.start(start);
+            osc.stop(end);
+          });
+
+          const bufferSize = Math.floor(ctx.sampleRate * blow.dur);
+          const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = Math.random() * 2 - 1;
+          }
+
+          const whiteNoise = ctx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+
+          const hissFilter = ctx.createBiquadFilter();
+          hissFilter.type = 'highpass';
+          hissFilter.frequency.setValueAtTime(1600, start);
+
+          const hissGain = ctx.createGain();
+          hissGain.gain.setValueAtTime(0.001, start);
+          hissGain.gain.linearRampToValueAtTime(0.05, start + 0.05);
+          hissGain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+          whiteNoise.connect(hissFilter);
+          hissFilter.connect(hissGain);
+          hissGain.connect(ctx.destination);
+
+          whiteNoise.start(start);
+          whiteNoise.stop(end);
+        });
+      } catch (e) {
+        console.warn("Audio whistle error:", e);
+      }
+    }
+
+    // Realistic Accelerating Locomotive Steam Chug-Chug & Rail Track Clack
+    function playRealisticTrainMotionSound() {
+      if (!isSoundOn) return;
+      try {
+        const ctx = getAudioContext();
+        let currentTime = ctx.currentTime + 0.6;
+        let interval = 0.38;
+
+        for (let chug = 0; chug < 12; chug++) {
+          const t = currentTime;
+          
+          const puffLength = Math.max(0.08, interval * 0.45);
+          const bufferSize = Math.floor(ctx.sampleRate * puffLength);
+          const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let j = 0; j < bufferSize; j++) {
+            data[j] = Math.random() * 2 - 1;
+          }
+
+          const noise = ctx.createBufferSource();
+          noise.buffer = noiseBuffer;
+
+          const puffFilter = ctx.createBiquadFilter();
+          puffFilter.type = 'bandpass';
+          puffFilter.frequency.setValueAtTime(650 + (chug * 25), t);
+          puffFilter.Q.setValueAtTime(2.5, t);
+
+          const puffGain = ctx.createGain();
+          puffGain.gain.setValueAtTime(0.18, t);
+          puffGain.exponentialRampToValueAtTime(0.001, t + puffLength);
+
+          noise.connect(puffFilter);
+          puffFilter.connect(puffGain);
+          puffGain.connect(ctx.destination);
+          noise.start(t);
+          noise.stop(t + puffLength);
+
+          const osc = ctx.createOscillator();
+          const oscGain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(95, t);
+          osc.frequency.exponentialRampToValueAtTime(45, t + 0.09);
+
+          oscGain.gain.setValueAtTime(0.25, t);
+          oscGain.exponentialRampToValueAtTime(0.001, t + 0.09);
+
+          osc.connect(oscGain);
+          oscGain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.09);
+
+          if (chug % 2 === 0) {
+            [0, 0.04].forEach(clackOffset => {
+              const clackOsc = ctx.createOscillator();
+              const clackGain = ctx.createGain();
+              clackOsc.type = 'sine';
+              clackOsc.frequency.setValueAtTime(1200 + Math.random() * 200, t + clackOffset);
+              clackGain.gain.setValueAtTime(0.06, t + clackOffset);
+              clackGain.exponentialRampToValueAtTime(0.0001, t + clackOffset + 0.03);
+
+              clackOsc.connect(clackGain);
+              clackGain.connect(ctx.destination);
+              clackOsc.start(t + clackOffset);
+              clackOsc.stop(t + clackOffset + 0.03);
+            });
+          }
+
+          currentTime += interval;
+          interval = Math.max(0.16, interval * 0.92);
+        }
+      } catch (e) {
+        console.warn("Audio chug error:", e);
+      }
+    }
+
+    function playSnapSound() {
+      if (!isSoundOn) return;
+      try {
+        const ctx = getAudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(480, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(920, ctx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.16, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.1);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.1);
+      } catch (e) {}
+    }
+
+    function playWrongSound() {
+      if (!isSoundOn) return;
+      try {
+        const ctx = getAudioContext();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(280, ctx.currentTime);
+        osc.frequency.linearRampToValueAtTime(150, ctx.currentTime + 0.22);
+        gain.gain.setValueAtTime(0.2, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.22);
+      } catch (e) {}
+    }
+
+    function playVictoryChime() {
+      if (!isSoundOn) return;
+      try {
+        const ctx = getAudioContext();
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, i) => {
+          const start = ctx.currentTime + (i * 0.12);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.15, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.45);
+        });
+      } catch (e) {}
+    }
+
+    /* ===================================================
+       3. BILINGUAL TEXT DICTIONARY (SINGLE VIEW ON FRONT)
+       =================================================== */
+    let currentStationIndex = 0;
+    let wagonSlots = [];
+    let availableTiles = [];
+    let selectedTileId = null;
+    let currentLang = 'BM'; // 'BM' or 'EN'
+    let isDeparting = false;
+    let gameDifficulty = 'easy'; // 'easy' or 'pro'
+
+    const I18N = {
+      BM: {
+        badge: "Edisi Khas Prasekolah & Tadika",
+        homeMainTitle: "Kereta Api Cilik Hijaiyah",
+        headerSubtitle: "Uji & Susun Huruf Hijaiyah Berturutan!",
+        homeSubHeader: "Soalan 4 Huruf Berturutan Rawak! Uji Susunan Abjad Sebenar Tanpa Menghafal.",
+        guideTitle: "Arahan & Cara Bermain",
+        letterBadge: "28 Huruf Lengkap",
+        instructionsList: [
+          { num: "1", text: "Setiap pusingan memilih <strong>4 huruf Hijaiyah yang berturutan</strong> secara rawak dari mana-mana bahagian Alif (ا) hingga Ya (ي)." },
+          { num: "2", text: "Ingat! Huruf Jawi mesti disusun mengikut urutan abjad sebenar dari sebelah <strong>KANAN ke KIRI (⇦)</strong> (Gerabak 1 di kanan)." },
+          { num: "3", text: "Tarik atau sentuh kad huruf di bawah yang telah diacak dan letakkan ke dalam gerabak mengikut turutan abjad yang betul." },
+          { num: "4", text: "Bila susunan berturutan lengkap dan betul, wisel berbunyi dan <strong>kereta api akan bergerak laju ke kiri</strong> menuju soalan seterusnya!" }
+        ],
+        levelHeading: "Pilih Tahap Permainan:",
+        levelEasyTitle: "Mudah (Ada Clue)",
+        levelEasyDesc: "Ada petak panduan susunan huruf Jawi",
+        levelProTitle: "Pro (Tiada Clue)",
+        levelProDesc: "Tiada petak panduan, uji kefahaman & ingatan",
+        proBadgeNotice: "Cabaran Pro: Tiada Clue! Susun abjad dari ingatan.",
+        startBtn: "Mula Main Sekarang!",
+        selectStationBtn: "Pilih / Acak Soalan",
+        homeBtn: "Utama",
+        resetBtn: "Semula",
+        rerollBtn: "Acak",
+        currentStationPrefix: "Soalan",
+        hintGuide: "Susunan Jawi: Mula dari KANAN ke KIRI (⇦)",
+        trayTitle: "Pilih atau tarik huruf ke dalam kereta api:",
+        tapNotice: "Sentuh atau Tarik",
+        letsGoBtn: "Jom Gerak!",
+        readyBanner: "Tahniah! Susunan betul! Kereta api bergerak maju...",
+        modalTitle: "Senarai Soalan Rawak Berturutan",
+        modalDesc: "Pilih mana-mana soalan rawak atau tekan butang untuk jana set baru:",
+        allDoneTitle: "Tahniah Pemandu Cilik!",
+        allDoneDesc: "Hebat sekali! Anda telah menyelesaikan semua soalan berturutan Hijaiyah dengan cemerlang!",
+        certText: "Sijil Pemandu Kereta Api Cilik Kindy Klub!",
+        playAgain: "Main Pusingan Rawak Baru",
+        backHome: "Kembali ke Muka Depan"
+      },
+      EN: {
+        badge: "Special Preschool Edition",
+        homeMainTitle: "Little Hijaiyah Train",
+        headerSubtitle: "Test & Arrange Consecutive Hijaiyah Letters!",
+        homeSubHeader: "Random 4 Consecutive Letters Every Round! Master True Alphabetical Order.",
+        guideTitle: "How to Play Instructions",
+        letterBadge: "Complete 28 Letters",
+        instructionsList: [
+          { num: "1", text: "Each round randomly selects <strong>4 strictly consecutive Hijaiyah letters</strong> from anywhere between Alif (ا) and Ya (ي)." },
+          { num: "2", text: "Remember! Letters must be arranged in true consecutive order from <strong>RIGHT to LEFT (⇦)</strong> (Wagon 1 is on the right)." },
+          { num: "3", text: "Drag or tap the shuffled letters below into the train wagons in proper sequential order." },
+          { num: "4", text: "When all 4 letters are correctly sequenced, the whistle blows and <strong>the train chugs happily forward</strong>!" }
+        ],
+        levelHeading: "Select Difficulty Level:",
+        levelEasyTitle: "Easy (With Clues)",
+        levelEasyDesc: "Shows Jawi letter sequence guide",
+        levelProTitle: "Pro (No Clues)",
+        levelProDesc: "No clues shown, test recognition & memory",
+        proBadgeNotice: "Pro Challenge: No Clues! Arrange letters from memory.",
+        startBtn: "Start Playing!",
+        selectStationBtn: "Choose / Shuffle Questions",
+        homeBtn: "Home",
+        resetBtn: "Reset",
+        rerollBtn: "Shuffle",
+        currentStationPrefix: "Question",
+        hintGuide: "Jawi Order: From RIGHT to LEFT (⇦)",
+        trayTitle: "Pick or drag letters into the train:",
+        tapNotice: "Tap or Drag",
+        letsGoBtn: "Let's Go!",
+        readyBanner: "Awesome! Arrangement is correct! Train is chugging away...",
+        modalTitle: "Consecutive Questions List",
+        modalDesc: "Select any question or click below to roll a fresh batch:",
+        allDoneTitle: "Congratulations Little Driver!",
+        allDoneDesc: "Outstanding! You have solved all consecutive Hijaiyah questions correctly!",
+        certText: "Kindy Klub Little Train Driver Certificate!",
+        playAgain: "Play Fresh Random Set",
+        backHome: "Back to Home"
+      }
+    };
+
+    const SVG_STAR_ICON = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="#FFDE59" stroke="#3E3835" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+    const SVG_BOLT_ICON = `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="#A855F7" stroke="#3E3835" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`;
+    const SVG_DICE_ICON = `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#FFFFFF" stroke="#3E3835" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="#3E3835"/><circle cx="15.5" cy="15.5" r="1.2" fill="#3E3835"/><circle cx="12" cy="12" r="1.2" fill="#3E3835"/></svg>`;
+
+    function toggleInGameDifficulty() {
+      selectDifficulty(gameDifficulty === 'easy' ? 'pro' : 'easy');
+      renderStationHeader();
+    }
+
+    function updateDifficultyUI() {
+      const isEasy = (gameDifficulty === 'easy');
+      const optEasy = document.getElementById('optLevelEasy');
+      const optPro = document.getElementById('optLevelPro');
+      const checkEasy = document.getElementById('checkEasy');
+      const checkPro = document.getElementById('checkPro');
+      const activeBadge = document.getElementById('activeLevelBadgeText');
+      const inGameIcon = document.getElementById('inGameDiffIcon');
+      const inGameText = document.getElementById('inGameDiffText');
+
+      if (isEasy) {
+        if (optEasy) optEasy.className = 'crayon-btn p-2.5 sm:p-3 text-left flex flex-col justify-between cursor-pointer transition bg-amber-100 ring-3 ring-amber-500 shadow-md';
+        if (optPro) optPro.className = 'crayon-btn p-2.5 sm:p-3 text-left flex flex-col justify-between cursor-pointer transition bg-slate-50 hover:bg-slate-100 opacity-70';
+        if (checkEasy) checkEasy.classList.remove('hidden');
+        if (checkPro) checkPro.classList.add('hidden');
+        if (activeBadge) activeBadge.textContent = currentLang === 'BM' ? 'Mudah (Clue)' : 'Easy (Clue)';
+        if (inGameIcon) inGameIcon.innerHTML = SVG_STAR_ICON;
+        if (inGameText) inGameText.textContent = currentLang === 'BM' ? 'Mudah' : 'Easy';
+      } else {
+        if (optEasy) optEasy.className = 'crayon-btn p-2.5 sm:p-3 text-left flex flex-col justify-between cursor-pointer transition bg-slate-50 hover:bg-slate-100 opacity-70';
+        if (optPro) optPro.className = 'crayon-btn p-2.5 sm:p-3 text-left flex flex-col justify-between cursor-pointer transition bg-purple-100 ring-3 ring-purple-500 shadow-md';
+        if (checkEasy) checkEasy.classList.add('hidden');
+        if (checkPro) checkPro.classList.remove('hidden');
+        if (activeBadge) activeBadge.textContent = currentLang === 'BM' ? 'Pro (Tiada Clue)' : 'Pro (No Clue)';
+        if (inGameIcon) inGameIcon.innerHTML = SVG_BOLT_ICON;
+        if (inGameText) inGameText.textContent = 'Pro';
+      }
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'BM' ? 'EN' : 'BM';
+      const langLabel = document.getElementById('langLabel');
+      if (langLabel) langLabel.textContent = currentLang === 'BM' ? 'EN' : 'BM';
+      updateLocalizedTexts();
+      if (!document.getElementById('gameScreen').classList.contains('hidden')) {
+        renderStationHeader();
+        renderWagons();
+        renderLetterTiles();
+      }
+      playSnapSound();
+    }
+
+    function toggleSound() {
+      isSoundOn = !isSoundOn;
+      const highSvg = document.getElementById('soundSvgHigh');
+      const mutedSvg = document.getElementById('soundSvgMuted');
+      if (isSoundOn) {
+        if (highSvg) highSvg.classList.remove('hidden');
+        if (mutedSvg) mutedSvg.classList.add('hidden');
+        playSnapSound();
+      } else {
+        if (highSvg) highSvg.classList.add('hidden');
+        if (mutedSvg) mutedSvg.classList.remove('hidden');
+      }
+    }
+
+    // Updates texts and renders strictly 1 active language on front page
+    function updateLocalizedTexts() {
+      const t = I18N[currentLang];
+      
+      const homeBadge = document.getElementById('homeBadge');
+      if (homeBadge) homeBadge.textContent = t.badge;
+      const homeMainTitle = document.getElementById('homeMainTitle');
+      if (homeMainTitle) homeMainTitle.textContent = t.homeMainTitle;
+      const headerSubtitle = document.getElementById('headerSubtitle');
+      if (headerSubtitle) headerSubtitle.textContent = t.headerSubtitle;
+      const homeSubHeader = document.getElementById('homeSubHeader');
+      if (homeSubHeader) homeSubHeader.textContent = t.homeSubHeader;
+      const guideTitle = document.getElementById('guideTitle');
+      if (guideTitle) guideTitle.textContent = t.guideTitle;
+      const letterBadgeCount = document.getElementById('letterBadgeCount');
+      if (letterBadgeCount) letterBadgeCount.textContent = t.letterBadge;
+      const startBtnText = document.getElementById('startBtnText');
+      if (startBtnText) startBtnText.textContent = t.startBtn;
+      const selectStationBtnText = document.getElementById('selectStationBtnText');
+      if (selectStationBtnText) selectStationBtnText.textContent = t.selectStationBtn;
+      const btnHomeText = document.getElementById('btnHomeText');
+      if (btnHomeText) btnHomeText.textContent = t.homeBtn;
+      const btnResetText = document.getElementById('btnResetText');
+      if (btnResetText) btnResetText.textContent = t.resetBtn;
+      const rerollBtn = document.getElementById('btnRerollText');
+      if (rerollBtn) rerollBtn.textContent = t.rerollBtn;
+      const stesenLabel = document.getElementById('stesenLabel');
+      if (stesenLabel) stesenLabel.textContent = currentLang === 'BM' ? 'Soalan Rawak' : 'Random Question';
+      const instructionHintText = document.getElementById('instructionHintText');
+      if (instructionHintText) instructionHintText.textContent = t.hintGuide;
+      const tilesSectionTitle = document.getElementById('tilesSectionTitle');
+      if (tilesSectionTitle) tilesSectionTitle.textContent = t.trayTitle;
+      const tapHelpNotice = document.getElementById('tapHelpNotice');
+      if (tapHelpNotice) tapHelpNotice.textContent = t.tapNotice;
+      const btnCheckTrainText = document.getElementById('btnCheckTrainText');
+      if (btnCheckTrainText) btnCheckTrainText.textContent = t.letsGoBtn;
+      const trainReadyText = document.getElementById('trainReadyText');
+      if (trainReadyText) trainReadyText.textContent = t.readyBanner;
+      const modalStationTitle = document.getElementById('modalStationTitle');
+      if (modalStationTitle) modalStationTitle.textContent = t.modalTitle;
+      const modalStationDesc = document.getElementById('modalStationDesc');
+      if (modalStationDesc) modalStationDesc.textContent = t.modalDesc;
+      const victoryModalTitle = document.getElementById('victoryModalTitle');
+      if (victoryModalTitle) victoryModalTitle.textContent = t.allDoneTitle;
+      const victoryModalDesc = document.getElementById('victoryModalDesc');
+      if (victoryModalDesc) victoryModalDesc.textContent = t.allDoneDesc;
+      const victoryCertText = document.getElementById('victoryCertText');
+      if (victoryCertText) victoryCertText.textContent = t.certText;
+      const victoryPlayAgainText = document.getElementById('victoryPlayAgainText');
+      if (victoryPlayAgainText) victoryPlayAgainText.textContent = t.playAgain;
+      const victoryHomeBtnText = document.getElementById('victoryHomeBtnText');
+      if (victoryHomeBtnText) victoryHomeBtnText.textContent = t.backHome;
+
+      // Update difficulty selector labels
+      const headingSpan = document.getElementById('levelSelectHeading')?.querySelector('span:last-child');
+      if (headingSpan) headingSpan.textContent = t.levelHeading;
+      const optEasyTitle = document.getElementById('optEasyTitle');
+      if (optEasyTitle) optEasyTitle.textContent = t.levelEasyTitle;
+      const optEasyDesc = document.getElementById('optEasyDesc');
+      if (optEasyDesc) optEasyDesc.textContent = t.levelEasyDesc;
+      const optProTitle = document.getElementById('optProTitle');
+      if (optProTitle) optProTitle.textContent = t.levelProTitle;
+      const optProDesc = document.getElementById('optProDesc');
+      if (optProDesc) optProDesc.textContent = t.levelProDesc;
+      updateDifficultyUI();
+
+      // Render ONLY ONE language box on the front page as requested
+      const singleBox = document.getElementById('singleInstructionBox');
+      if (singleBox) {
+        let listHtml = `<ul class="space-y-2.5 text-xs sm:text-sm text-slate-800 font-bold">`;
+        t.instructionsList.forEach(item => {
+          listHtml += `
+            <li class="flex items-start gap-2.5">
+              <span class="bg-amber-400 text-amber-950 border-2 border-[#3E3835] font-black rounded-full w-6 h-6 flex items-center justify-center text-xs shrink-0 mt-0.5 shadow-[1px_1px_0px_#3E3835]">
+                ${item.num}
+              </span>
+              <span>${item.text}</span>
+            </li>`;
+        });
+        listHtml += `</ul>`;
+        singleBox.innerHTML = listHtml;
+      }
+    }
+
+    // Start Game Transition
+    function startGame(index = 0) {
+      playSnapSound();
+      if (!STATIONS_DATA || STATIONS_DATA.length === 0) {
+        STATIONS_DATA = generateRandomGameRounds(6);
+      }
+      currentStationIndex = Math.max(0, Math.min(index, STATIONS_DATA.length - 1));
+      document.getElementById('homeScreen').classList.add('hidden');
+      const gameScr = document.getElementById('gameScreen');
+      gameScr.classList.remove('hidden');
+      gameScr.classList.add('flex');
+      
+      const homeBtn = document.getElementById('navHomeBtn');
+      homeBtn.classList.remove('hidden');
+      homeBtn.classList.add('flex');
+      
+      closeStationPicker();
+      loadStation(currentStationIndex);
+    }
+
+    // Return to Home Cover Screen
+    function goToHome() {
+      playSnapSound();
+      const gameScr = document.getElementById('gameScreen');
+      gameScr.classList.add('hidden');
+      gameScr.classList.remove('flex');
+      document.getElementById('homeScreen').classList.remove('hidden');
+      
+      const homeBtn = document.getElementById('navHomeBtn');
+      homeBtn.classList.add('hidden');
+      homeBtn.classList.remove('flex');
+      
+      closeVictoryModal();
+      closeStationPicker();
+    }
+
+    // Instantly roll a brand new random question for the current round (strictly consecutive)
+    function rerollCurrentQuestion() {
+      if (isDeparting) return;
+      playSnapSound();
+
+      const maxStart = ALL_HIJAIYAH_LETTERS.length - 4;
+      let newStart = Math.floor(Math.random() * (maxStart + 1));
+      
+      // Ensure the new question doesn't repeat the exact same start position
+      if (STATIONS_DATA[currentStationIndex] && STATIONS_DATA[currentStationIndex].startIdx === newStart) {
+        newStart = (newStart + 5) % (maxStart + 1);
+      }
+
+      // Strictly consecutive slice
+      const selectedLetters = ALL_HIJAIYAH_LETTERS.slice(newStart, newStart + 4);
+      const firstChar = selectedLetters[0].char;
+      const lastChar = selectedLetters[selectedLetters.length - 1].char;
+
+      STATIONS_DATA[currentStationIndex] = {
+        id: currentStationIndex,
+        startIdx: newStart,
+        titleMs: `Soalan ${currentStationIndex + 1}: Huruf ${firstChar} hingga ${lastChar}`,
+        titleEn: `Question ${currentStationIndex + 1}: Letters ${firstChar} to ${lastChar}`,
+        letters: selectedLetters
+      };
+
+      loadStation(currentStationIndex);
+    }
+
+    /* ===================================================
+       5. GAME ENGINE: LOAD STATION, TILES & CLEAN WAGONS
+       =================================================== */
+    function loadStation(index) {
+      isDeparting = false;
+      selectedTileId = null;
+      document.getElementById('trainReadyBanner').classList.add('hidden');
+
+      const fullTrain = document.getElementById('fullTrainEntity');
+      fullTrain.classList.remove('train-departing');
+      fullTrain.classList.remove('train-entering');
+      document.querySelectorAll('.train-wheel').forEach(w => w.classList.remove('wheel-spinning'));
+      const pistonRod = document.querySelector('.piston-rod');
+      if (pistonRod) pistonRod.classList.remove('piston-pumping');
+
+      const station = STATIONS_DATA[index];
+      
+      wagonSlots = station.letters.map((letter, idx) => ({
+        index: idx,
+        expectedChar: letter.char,
+        nameMs: letter.nameMs,
+        nameEn: letter.nameEn,
+        color: letter.color,
+        bgHex: letter.bgHex,
+        filledLetter: null
+      }));
+
+      availableTiles = station.letters.map((letter, idx) => ({
+        id: `tile_${index}_${idx}`,
+        char: letter.char,
+        nameMs: letter.nameMs,
+        nameEn: letter.nameEn,
+        color: letter.color,
+        bgHex: letter.bgHex
+      }));
+      shuffleArray(availableTiles);
+
+      renderStationHeader();
+      renderWagons();
+      renderLetterTiles();
+
+      // Entrance animation from the right
+      fullTrain.classList.add('train-entering');
+      setTimeout(() => {
+        fullTrain.classList.remove('train-entering');
+      }, 1200);
+
+      // Station arrival whistle
+      setTimeout(() => {
+        playAuthenticTrainWhistle();
+      }, 350);
+    }
+
+    function renderStationHeader() {
+      const station = STATIONS_DATA[currentStationIndex];
+      const title = currentLang === 'BM' ? station.titleMs : station.titleEn;
+      document.getElementById('currentStationTitle').textContent = title;
+
+      const dotsContainer = document.getElementById('stationDots');
+      dotsContainer.innerHTML = '';
+      STATIONS_DATA.forEach((s, idx) => {
+        const dot = document.createElement('div');
+        dot.className = `w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black transition-all cursor-pointer border-2 border-[#3E3835] ${
+          idx === currentStationIndex
+            ? 'bg-amber-400 text-slate-900 scale-110 shadow-[2px_2px_0px_#3E3835]'
+            : idx < currentStationIndex
+            ? 'bg-emerald-400 text-slate-900'
+            : 'bg-slate-200 text-slate-500'
+        }`;
+        dot.textContent = idx + 1;
+        dot.title = currentLang === 'BM' ? s.titleMs : s.titleEn;
+        dot.onclick = () => startGame(idx);
+        dotsContainer.appendChild(dot);
+      });
+
+      // Handle Guide Banner according to Difficulty: Easy (Show Clues) vs Pro (Hide Clues)
+      const guideContainer = document.getElementById('targetOrderGuide');
+      const hintText = document.getElementById('instructionHintText');
+
+      if (gameDifficulty === 'pro') {
+        hintText.textContent = I18N[currentLang].proBadgeNotice;
+        guideContainer.innerHTML = `
+          <span class="text-[11px] bg-rose-600 text-white font-black px-3 py-1 rounded-lg border border-[#3E3835] shadow-sm flex items-center gap-1.5 animate-pulse">
+            ${SVG_BOLT_ICON}
+            <span>${currentLang === 'BM' ? 'MOD PRO: TIADA CLUE' : 'PRO MODE: NO CLUES'}</span>
+          </span>
+        `;
+      } else {
+        hintText.textContent = I18N[currentLang].hintGuide;
+        let guideHtml = `
+          <span class="text-[10px] bg-amber-300 text-amber-950 font-black px-2 py-0.5 rounded border border-[#3E3835] shadow-sm shrink-0">
+            ${currentLang === 'BM' ? '⇦ Mula di Kanan' : '⇦ Start Right'}
+          </span>
+        `;
+
+        station.letters.forEach((l, idx) => {
+          guideHtml += `
+            <span class="inline-flex items-center gap-1 bg-white text-slate-900 px-2 py-0.5 rounded-lg border border-[#3E3835] font-black shadow-sm">
+              <span class="text-[11px] text-amber-700 font-extrabold">#${idx + 1}</span>
+              <span class="arabic-font text-base leading-none text-slate-900">${l.char}</span>
+            </span>
+          `;
+          if (idx < station.letters.length - 1) {
+            guideHtml += `<span class="text-white font-black text-sm px-0.5">⇦</span>`;
+          }
+        });
+
+        guideContainer.innerHTML = guideHtml;
+      }
+    }
+
+    // Render Wagons (TRUE JAWI ORDER: flex-row-reverse places Slot 0 / Wagon 1 at the far right!)
+    function renderWagons() {
+      const container = document.getElementById('wagonsContainer');
+      container.innerHTML = '';
+
+      wagonSlots.forEach((slot, idx) => {
+        const wagonEl = document.createElement('div');
+        wagonEl.className = 'flex flex-col items-center shrink-0 relative wagon-slot-wrapper cursor-pointer';
+        wagonEl.dataset.slotIndex = idx;
+
+        const colors = [
+          'bg-sky-400',
+          'bg-emerald-400',
+          'bg-amber-400',
+          'bg-purple-400',
+          'bg-rose-400',
+          'bg-teal-400',
+          'bg-indigo-400',
+          'bg-orange-400'
+        ];
+        const wagonTheme = colors[idx % colors.length];
+        const wagonNumber = idx + 1; // Wagon 1 is on the far right!
+
+        // Clean drop zone slot
+        let slotContentHtml = '';
+        if (slot.filledLetter) {
+          slotContentHtml = `
+            <div onclick="event.stopPropagation(); removeLetterFromSlot(${idx})" class="w-16 sm:w-20 h-16 sm:h-20 bg-white rounded-2xl border-3 border-[#3E3835] shadow-[3px_3px_0px_#3E3835] flex flex-col items-center justify-center cursor-pointer transform hover:scale-105 active:scale-95 transition relative z-10">
+              <span class="arabic-font text-3xl sm:text-4xl font-black text-slate-800 leading-none pointer-events-none">${slot.filledLetter.char}</span>
+              <span class="text-[10px] sm:text-xs font-black text-amber-700 mt-1 pointer-events-none">${currentLang === 'BM' ? slot.filledLetter.nameMs : slot.filledLetter.nameEn}</span>
+              <button type="button" onclick="event.stopPropagation(); removeLetterFromSlot(${idx})" class="absolute -top-2 -right-2 bg-rose-500 hover:bg-rose-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-black border-2 border-[#3E3835] shadow z-20 cursor-pointer" title="Keluarkan">✕</button>
+            </div>
+          `;
+        } else {
+          slotContentHtml = `
+            <div id="dropSlot_${idx}" onclick="handleWagonSlotTap(${idx})" 
+                 class="wagon-drop-target w-16 sm:w-20 h-16 sm:h-20 rounded-2xl border-3 border-dashed border-[#3E3835]/60 bg-white/50 hover:bg-white/80 flex flex-col items-center justify-center cursor-pointer transition shadow-inner">
+              <span class="w-6 h-6 rounded-full bg-white/90 border border-[#3E3835]/40 flex items-center justify-center text-xs font-black text-[#3E3835]">${wagonNumber}</span>
+              <svg class="w-4 h-4 text-[#3E3835]/60 mt-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <polyline points="19 12 12 19 5 12"></polyline>
+              </svg>
+            </div>
+          `;
+        }
+
+        wagonEl.innerHTML = `
+          <!-- Wagon Cargo Bay Drop Target -->
+          <div class="mb-1 pointer-events-auto">
+            ${slotContentHtml}
+          </div>
+
+          <!-- Wagon Body Structure -->
+          <div class="w-20 sm:w-24 h-14 sm:h-16 ${wagonTheme} rounded-2xl border-4 border-[#3E3835] shadow-[2px_2px_0px_#3E3835] flex flex-col justify-between p-1 relative pointer-events-auto">
+            <!-- Coupler bar -->
+            <div class="absolute -left-3 top-1/2 -translate-y-1/2 w-3 h-2 bg-[#3E3835] rounded"></div>
+            
+            <!-- Wagon Windows (Crayon Style) -->
+            <div class="flex justify-around items-center px-1">
+              <div class="w-4 h-3 bg-white/60 rounded border border-[#3E3835]/40"></div>
+              <div class="w-4 h-3 bg-white/60 rounded border border-[#3E3835]/40"></div>
+              <div class="w-4 h-3 bg-white/60 rounded border border-[#3E3835]/40"></div>
+            </div>
+
+            <!-- Wagon Number Badge (1 at right, 4 at left) -->
+            <div class="mx-auto w-6 h-6 rounded-full bg-white/95 border-2 border-[#3E3835] flex items-center justify-center font-black text-xs text-slate-800 shadow-sm">
+              ${wagonNumber}
+            </div>
+          </div>
+
+          <!-- Wagon Wheels -->
+          <div class="flex items-center justify-around w-full px-1 -mt-2.5 z-10 pointer-events-none">
+            <div class="train-wheel w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-800 border-3 border-[#3E3835] shadow flex items-center justify-center">
+              <div class="w-2 h-2 rounded-full bg-amber-300"></div>
+            </div>
+            <div class="train-wheel w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-slate-800 border-3 border-[#3E3835] shadow flex items-center justify-center">
+              <div class="w-2 h-2 rounded-full bg-amber-300"></div>
+            </div>
+          </div>
+        `;
+
+        // Whole wagon column tap listener
+        wagonEl.onclick = (e) => {
+          if (!slot.filledLetter) {
+            handleWagonSlotTap(idx);
+          }
+        };
+
+        container.appendChild(wagonEl);
+      });
+    }
+
+    // Render Draggable Tiles with Robust Pointer Events
+    function renderLetterTiles() {
+      clearDragGhost();
+      const tray = document.getElementById('letterTilesTray');
+      tray.innerHTML = '';
+
+      if (availableTiles.length === 0) {
+        tray.innerHTML = `
+          <div class="text-center py-2 text-emerald-800 font-black text-xs sm:text-sm flex items-center gap-2">
+            <svg class="w-5 h-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>${currentLang === 'BM' ? 'Semua huruf sudah diletakkan! Tekan Jom Gerak untuk periksa.' : 'All letters placed! Click Let\'s Go to depart.'}</span>
+          </div>
+        `;
+        return;
+      }
+
+      availableTiles.forEach(tile => {
+        const tileBtn = document.createElement('div');
+        const isSelected = selectedTileId === tile.id;
+        
+        tileBtn.id = tile.id;
+        // Do NOT use HTML5 draggable="true" as it conflicts with iOS Safari mobile touch gestures
+        tileBtn.className = `letter-tile-item crayon-btn w-16 sm:w-20 h-20 sm:h-24 bg-gradient-to-b ${tile.color} text-white flex flex-col items-center justify-between p-2 select-none cursor-pointer ${
+          isSelected ? 'ring-4 ring-rose-500 scale-105 shadow-xl' : ''
+        }`;
+
+        tileBtn.innerHTML = `
+          <span class="arabic-font text-3xl sm:text-4xl font-black drop-shadow leading-none mt-1 pointer-events-none">${tile.char}</span>
+          <span class="text-xs sm:text-sm font-black tracking-wide drop-shadow pointer-events-none">${currentLang === 'BM' ? tile.nameMs : tile.nameEn}</span>
+        `;
+
+        // Attach Universal Pointer Event Drag & Drop Engine (Works on iPhone, iPad, Android & Mouse)
+        attachUniversalPointerDrag(tileBtn, tile);
+
+        tray.appendChild(tileBtn);
+      });
+    }
+
+    /* ===================================================
+       6. ROBUST UNIVERSAL POINTER DRAG & DROP ENGINE
+       =================================================== */
+    let activePointerId = null;
+    let pointerDraggingTile = null;
+    let pointerStartPos = { x: 0, y: 0 };
+    let hasMovedSignificantly = false;
+
+    function clearDragGhost() {
+      const ghost = document.getElementById('touchDragGhost');
+      if (ghost) {
+        ghost.style.display = 'none';
+        ghost.style.visibility = 'visible';
+      }
+      document.querySelectorAll('.letter-tile-item').forEach(item => {
+        item.classList.remove('opacity-40');
+      });
+      document.querySelectorAll('.wagon-drop-target').forEach(dt => {
+        dt.classList.remove('slot-drag-hover');
+      });
+      activePointerId = null;
+      pointerDraggingTile = null;
+      hasMovedSignificantly = false;
+    }
+
+    // Global safety net so the floating ghost never gets stuck on mobile
+    window.addEventListener('pointerup', (e) => {
+      if (pointerDraggingTile && activePointerId === e.pointerId) {
+        clearDragGhost();
+      }
+    });
+    window.addEventListener('pointercancel', clearDragGhost);
+    window.addEventListener('touchend', () => {
+      setTimeout(() => {
+        if (!pointerDraggingTile) clearDragGhost();
+      }, 50);
+    });
+    window.addEventListener('blur', clearDragGhost);
+
+    function attachUniversalPointerDrag(el, tile) {
+      const ghost = document.getElementById('touchDragGhost');
+      const ghostChar = document.getElementById('ghostChar');
+      const ghostName = document.getElementById('ghostName');
+
+      el.addEventListener('pointerdown', (e) => {
+        if (isDeparting) return;
+        clearDragGhost();
+        
+        // Prevent default scrolling and capture pointer
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch (err) {}
+
+        activePointerId = e.pointerId;
+        pointerDraggingTile = tile;
+        pointerStartPos = { x: e.clientX, y: e.clientY };
+        hasMovedSignificantly = false;
+
+        // Prepare ghost element
+        ghostChar.textContent = tile.char;
+        ghostName.textContent = currentLang === 'BM' ? tile.nameMs : tile.nameEn;
+        ghost.style.backgroundColor = tile.bgHex;
+        ghost.style.left = `${e.clientX}px`;
+        ghost.style.top = `${e.clientY - 45}px`;
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (!pointerDraggingTile || activePointerId !== e.pointerId) return;
+
+        const dist = Math.hypot(e.clientX - pointerStartPos.x, e.clientY - pointerStartPos.y);
+        if (dist > 7) {
+          hasMovedSignificantly = true;
+          ghost.style.display = 'flex';
+          ghost.style.left = `${e.clientX}px`;
+          ghost.style.top = `${e.clientY - 45}px`;
+          el.classList.add('opacity-40');
+
+          // Highlight drop target under pointer
+          ghost.style.visibility = 'hidden'; // ensure ghost does not block elementFromPoint
+          const elUnderPoint = document.elementFromPoint(e.clientX, e.clientY);
+          ghost.style.visibility = 'visible';
+
+          const dropTargetWrapper = elUnderPoint ? elUnderPoint.closest('.wagon-slot-wrapper') : null;
+          document.querySelectorAll('.wagon-drop-target').forEach(dt => dt.classList.remove('slot-drag-hover'));
+
+          if (dropTargetWrapper) {
+            const dropSlot = dropTargetWrapper.querySelector('.wagon-drop-target');
+            if (dropSlot) dropSlot.classList.add('slot-drag-hover');
+          }
+        }
+      });
+
+      const finishPointer = (e) => {
+        if (!pointerDraggingTile || activePointerId !== e.pointerId) return;
+
+        try {
+          el.releasePointerCapture(e.pointerId);
+        } catch (err) {}
+
+        const wasDragged = hasMovedSignificantly;
+        const draggedTileId = pointerDraggingTile.id;
+        clearDragGhost();
+
+        if (wasDragged) {
+          // Drop action
+          ghost.style.visibility = 'hidden';
+          const elUnderPoint = document.elementFromPoint(e.clientX, e.clientY);
+          ghost.style.visibility = 'visible';
+
+          const dropTargetWrapper = elUnderPoint ? elUnderPoint.closest('.wagon-slot-wrapper') : null;
+          if (dropTargetWrapper) {
+            const slotIdx = parseInt(dropTargetWrapper.dataset.slotIndex, 10);
+            if (!isNaN(slotIdx)) {
+              placeTileInSlot(draggedTileId, slotIdx);
+            }
+          } else {
+            // Dragged and dropped elsewhere: select tile so next tap places it
+            selectedTileId = draggedTileId;
+            renderLetterTiles();
+          }
+        } else {
+          // It was a simple tap/click!
+          handleTileClick(draggedTileId);
+        }
+      };
+
+      el.addEventListener('pointerup', finishPointer);
+      el.addEventListener('pointercancel', finishPointer);
+    }
+
+    // Tap letter tile to select or auto-place
+    function handleTileClick(tileId) {
+      if (isDeparting) return;
+      playSnapSound();
+
+      if (selectedTileId === tileId) {
+        selectedTileId = null;
+      } else {
+        selectedTileId = tileId;
+      }
+      renderLetterTiles();
+
+      // Quick auto-snap if only 1 wagon remains empty
+      const emptySlots = wagonSlots.filter(s => s.filledLetter === null);
+      if (emptySlots.length === 1 && selectedTileId) {
+        placeTileInSlot(selectedTileId, emptySlots[0].index);
+      }
+    }
+
+    // Tap wagon slot directly
+    function handleWagonSlotTap(slotIndex) {
+      if (isDeparting) return;
+      if (selectedTileId) {
+        placeTileInSlot(selectedTileId, slotIndex);
+      } else {
+        // If no tile selected yet, select first available tile
+        if (availableTiles.length > 0) {
+          selectedTileId = availableTiles[0].id;
+          placeTileInSlot(selectedTileId, slotIndex);
+        } else {
+          playWrongSound();
+        }
+      }
+    }
+
+    // Core logic: Place tile into wagon slot
+    function placeTileInSlot(tileId, slotIndex) {
+      const tileIndex = availableTiles.findIndex(t => t.id === tileId);
+      if (tileIndex === -1) return;
+
+      const tileObj = availableTiles[tileIndex];
+      const slot = wagonSlots[slotIndex];
+
+      // If slot already had a letter, return old letter to available
+      if (slot.filledLetter) {
+        availableTiles.push(slot.filledLetter);
+      }
+
+      slot.filledLetter = tileObj;
+      availableTiles.splice(tileIndex, 1);
+      selectedTileId = null;
+
+      playSnapSound();
+      renderWagons();
+      renderLetterTiles();
+
+      // Check automatically once all wagons are full
+      const isAllFilled = wagonSlots.every(s => s.filledLetter !== null);
+      if (isAllFilled) {
+        setTimeout(() => {
+          checkTrainArrangement(false);
+        }, 300);
+      }
+    }
+
+    // Remove letter from wagon back to tray
+    function removeLetterFromSlot(slotIndex) {
+      if (isDeparting) return;
+      const slot = wagonSlots[slotIndex];
+      if (!slot.filledLetter) return;
+
+      availableTiles.push(slot.filledLetter);
+      slot.filledLetter = null;
+      selectedTileId = null;
+
+      playSnapSound();
+      renderWagons();
+      renderLetterTiles();
+    }
+
+    function resetCurrentStation() {
+      if (isDeparting) return;
+      playSnapSound();
+      loadStation(currentStationIndex);
+    }
+
+    /* ===================================================
+       7. VERIFICATION & TRAIN FORWARD ANIMATION (TO THE LEFT)
+       =================================================== */
+    function checkTrainArrangement(isManualBtnClick = false) {
+      if (isDeparting) return;
+
+      const unfilled = wagonSlots.some(s => s.filledLetter === null);
+      if (unfilled) {
+        if (isManualBtnClick) {
+          playWrongSound();
+          alertKid(currentLang === 'BM' 
+            ? "Ada gerabak masih kosong! Lengkapkan semua dahulu ya." 
+            : "Some slots are still empty! Please fill all wagons first.");
+        }
+        return;
+      }
+
+      let isCorrect = true;
+      for (let i = 0; i < wagonSlots.length; i++) {
+        if (wagonSlots[i].filledLetter.char !== wagonSlots[i].expectedChar) {
+          isCorrect = false;
+          break;
+        }
+      }
+
+      if (isCorrect) {
+        triggerTrainDeparture();
+      } else {
+        isDeparting = true;
+        playWrongSound();
+        alertKid(currentLang === 'BM'
+          ? "Susunan belum betul! Jom cuba soalan seterusnya..."
+          : "Not quite right! Moving to the next question...");
+
+        // Auto move to next question after showing wrong message
+        setTimeout(() => {
+          const banner = document.getElementById('trainReadyBanner');
+          if (banner) banner.classList.add('hidden');
+          if (currentStationIndex < STATIONS_DATA.length - 1) {
+            currentStationIndex++;
+            loadStation(currentStationIndex);
+          } else {
+            showFinalVictoryModal();
+          }
+        }, 1800);
+      }
+    }
+
+    function alertKid(message) {
+      const banner = document.getElementById('trainReadyBanner');
+      banner.className = 'absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-rose-500 text-white font-black px-5 py-2 rounded-2xl border-3 border-[#3E3835] shadow-[3px_3px_0px_#3E3835] text-xs sm:text-sm animate-bounce flex items-center gap-2';
+      banner.innerHTML = `
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="#FFDE59" stroke="#3E3835" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <line x1="12" y1="8" x2="12" y2="12" />
+          <line x1="12" y1="16" x2="12.01" y2="16" />
+        </svg>
+        <span>${message}</span>
+      `;
+      banner.classList.remove('hidden');
+
+      setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3500);
+    }
+
+    // Train Movement Animation towards the LEFT
+    function triggerTrainDeparture() {
+      isDeparting = true;
+
+      const banner = document.getElementById('trainReadyBanner');
+      banner.className = 'absolute top-3 left-1/2 -translate-x-1/2 z-30 bg-emerald-500 text-white font-black px-6 py-2 rounded-2xl border-3 border-[#3E3835] shadow-[3px_3px_0px_#3E3835] text-xs sm:text-sm animate-bounce flex items-center gap-2';
+      banner.innerHTML = `
+        <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="#FFDE59" stroke="#3E3835" stroke-width="2">
+          <polygon points="12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8 12 2" />
+        </svg>
+        <span>${I18N[currentLang].readyBanner}</span>
+      `;
+      banner.classList.remove('hidden');
+
+      confetti({
+        particleCount: 80,
+        spread: 80,
+        origin: { y: 0.6 }
+      });
+
+      // 1. Play real steam train whistle blast (Choo-Choo!)
+      playAuthenticTrainWhistle();
+      // 2. Play accelerating locomotive engine chug-chug sound
+      setTimeout(playRealisticTrainMotionSound, 400);
+      playVictoryChime();
+
+      // Spin wheels counter-clockwise (moving left) and pump piston rod
+      document.querySelectorAll('.train-wheel').forEach(wheel => {
+        wheel.classList.add('wheel-spinning');
+      });
+      const pistonRod = document.querySelector('.piston-rod');
+      if (pistonRod) pistonRod.classList.add('piston-pumping');
+
+      // Move train forward across screen to the LEFT!
+      const fullTrain = document.getElementById('fullTrainEntity');
+      fullTrain.classList.add('train-departing');
+
+      // Next station transition
+      setTimeout(() => {
+        banner.classList.add('hidden');
+        if (currentStationIndex < STATIONS_DATA.length - 1) {
+          currentStationIndex++;
+          loadStation(currentStationIndex);
+        } else {
+          showFinalVictoryModal();
+        }
+      }, 3400);
+    }
+
+    /* ===================================================
+       8. MODAL HANDLERS
+       =================================================== */
+    function openStationPicker() {
+      playSnapSound();
+      renderStationPickerGrid();
+      document.getElementById('stationPickerModal').classList.remove('hidden');
+    }
+
+    function closeStationPicker() {
+      document.getElementById('stationPickerModal').classList.add('hidden');
+    }
+
+    function generateNewRandomBatch() {
+      playSnapSound();
+      STATIONS_DATA = generateRandomGameRounds(6);
+      renderStationPickerGrid();
+      if (!document.getElementById('gameScreen').classList.contains('hidden')) {
+        loadStation(0);
+      }
+    }
+
+    function renderStationPickerGrid() {
+      const grid = document.getElementById('stationsListGrid');
+      grid.innerHTML = '';
+
+      // Add a top button to generate completely new questions
+      const shuffleTopBtn = document.createElement('div');
+      shuffleTopBtn.className = 'col-span-1 sm:col-span-2 mb-1';
+      shuffleTopBtn.innerHTML = `
+        <button onclick="generateNewRandomBatch()" class="crayon-btn w-full py-2 px-3 bg-gradient-to-r from-amber-300 to-sky-300 hover:from-amber-400 hover:to-sky-400 text-slate-900 font-black text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer shadow">
+          ${SVG_DICE_ICON}
+          <span>${currentLang === 'BM' ? 'Jana 6 Soalan Rawak Baru!' : 'Generate 6 Fresh Random Questions!'}</span>
+        </button>
+      `;
+      grid.appendChild(shuffleTopBtn);
+
+      STATIONS_DATA.forEach((st, idx) => {
+        const item = document.createElement('div');
+        item.className = 'crayon-btn bg-amber-50 hover:bg-amber-100 p-2.5 cursor-pointer flex items-center justify-between text-left';
+        
+        const lettersList = st.letters.map(l => l.char).join(' ');
+        const title = currentLang === 'BM' ? st.titleMs : st.titleEn;
+
+        item.innerHTML = `
+          <div>
+            <div class="text-xs font-black text-slate-800">${title}</div>
+            <div class="arabic-font text-base font-black text-amber-800 tracking-wider">${lettersList}</div>
+          </div>
+          <button class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center font-bold text-xs border border-[#3E3835]">
+            ▶
+          </button>
+        `;
+
+        item.onclick = () => {
+          startGame(idx);
+        };
+
+        grid.appendChild(item);
+      });
+    }
+
+    function showFinalVictoryModal() {
+      playVictoryChime();
+      confetti({
+        particleCount: 150,
+        spread: 120,
+        origin: { y: 0.5 }
+      });
+      document.getElementById('victoryModal').classList.remove('hidden');
+    }
+
+    function closeVictoryModal() {
+      document.getElementById('victoryModal').classList.add('hidden');
+    }
+
+    function restartFullGame() {
+      closeVictoryModal();
+      // Generate a brand new set of random questions on restart
+      STATIONS_DATA = generateRandomGameRounds(6);
+      startGame(0);
+    }
+
+    function shuffleArray(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
+
+    // Auto initialize app on load so buttons and texts are fully active immediately
+    function initApp() {
+      if (!STATIONS_DATA || STATIONS_DATA.length === 0) {
+        STATIONS_DATA = generateRandomGameRounds(6);
+      }
+      updateLocalizedTexts();
+      updateDifficultyUI();
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+    window.addEventListener('load', initApp);
+    initApp();
+  </script>
+</body>
+</html>
